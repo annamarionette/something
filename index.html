@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Road Racer - БЖД Edition</title>
+<style>
+:root {
+  --bg: #1a1a2e;
+  --bg2: #16213e;
+  --bg3: #0f3460;
+  --text: #e0e0e0;
+  --text2: #a0a0a0;
+  --accent: #e94560;
+  --accent2: #ff6b6b;
+  --card: #1a1a3e;
+  --card-border: #2a2a5e;
+  --success: #00c853;
+  --danger: #ff1744;
+  --btn-bg: #e94560;
+  --btn-text: #fff;
+  --input-bg: #0f3460;
+  --input-border: #2a2a5e;
+  --overlay: rgba(0,0,0,0.88);
+}
+[data-theme="light"] {
+  --bg: #f0f0f5;
+  --bg2: #e0e0ec;
+  --bg3: #d0d0e0;
+  --text: #1a1a2e;
+  --text2: #555;
+  --accent: #d63031;
+  --accent2: #e17055;
+  --card: #fff;
+  --card-border: #ccc;
+  --success: #00b894;
+  --danger: #d63031;
+  --btn-bg: #d63031;
+  --btn-text: #fff;
+  --input-bg: #fff;
+  --input-border: #ccc;
+  --overlay: rgba(255,255,255,0.92);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:var(--bg);color:var(--text);
+  overflow:hidden;height:100vh;width:100vw;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+canvas{display:block;position:absolute;top:0;left:0}
+.screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:none;flex-direction:column;align-items:center;
+  justify-content:flex-start;z-index:10;background:var(--bg);
+  overflow-y:auto;padding:20px 10px 40px;
+}
+.screen.active{display:flex}
+.screen.center-content{justify-content:center}
+.menu-title{
+  font-size:clamp(26px,6vw,48px);font-weight:900;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:4px;text-align:center;
+}
+.menu-subtitle{
+  font-size:clamp(11px,2.8vw,16px);color:var(--text2);
+  margin-bottom:25px;text-align:center;
+}
+.btn{
+  background:var(--btn-bg);color:var(--btn-text);border:none;
+  padding:14px 36px;font-size:clamp(14px,3.4vw,17px);border-radius:12px;
+  cursor:pointer;margin:7px;min-width:210px;text-align:center;
+  transition:all .2s;font-weight:600;letter-spacing:.4px;
+}
+.btn:hover{transform:scale(1.05);filter:brightness(1.15)}
+.btn:active{transform:scale(.97)}
+.btn-secondary{background:var(--bg3);color:var(--text)}
+.btn-small{padding:10px 22px;font-size:13px;min-width:auto}
+.input-group{display:flex;flex-direction:column;margin:8px 0;width:85%;max-width:340px}
+.input-group label{font-size:13px;color:var(--text2);margin-bottom:4px}
+.input-group input{
+  padding:12px 14px;border-radius:10px;border:2px solid var(--input-border);
+  background:var(--input-bg);color:var(--text);font-size:16px;outline:none;
+  transition:border .2s;
+}
+.input-group input:focus{border-color:var(--accent)}
+.card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:16px;padding:18px;margin:8px 0;width:88%;max-width:500px;
+}
+.settings-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:11px 0;border-bottom:1px solid var(--card-border);
+}
+.settings-row:last-child{border-bottom:none}
+.toggle{
+  width:50px;height:27px;background:var(--bg3);border-radius:14px;
+  position:relative;cursor:pointer;transition:background .3s;flex-shrink:0;
+}
+.toggle.on{background:var(--accent)}
+.toggle::after{
+  content:'';width:21px;height:21px;background:#fff;border-radius:50%;
+  position:absolute;top:3px;left:3px;transition:transform .3s;
+}
+.toggle.on::after{transform:translateX(23px)}
+.question-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:var(--overlay);display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:20;padding:15px;
+}
+.question-overlay.active{display:flex}
+.question-box{
+  background:var(--card);border:2px solid var(--accent);border-radius:20px;
+  padding:22px;max-width:560px;width:92%;text-align:center;
+}
+.question-text{
+  font-size:clamp(13px,3.3vw,17px);margin-bottom:18px;line-height:1.5;font-weight:500;
+}
+.answer-btn{
+  display:block;width:100%;padding:12px 16px;margin:7px 0;
+  border:2px solid var(--card-border);border-radius:12px;
+  background:var(--input-bg);color:var(--text);
+  font-size:clamp(12px,2.8vw,15px);cursor:pointer;
+  transition:all .2s;text-align:left;
+}
+.answer-btn:hover{border-color:var(--accent);background:var(--bg3)}
+.answer-btn.correct{border-color:var(--success);background:rgba(0,200,83,.2)}
+.answer-btn.wrong{border-color:var(--danger);background:rgba(255,23,68,.2)}
+.answer-btn:disabled{cursor:default;opacity:.85}
+.q-counter{font-size:12px;color:var(--text2);margin-bottom:8px}
+.hud{
+  position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;
+  display:none;background:rgba(0,0,0,.6);padding:6px 18px;border-radius:18px;
+  font-size:13px;color:#fff;gap:14px;white-space:nowrap;
+}
+.hud.active{display:flex}
+.hud span{display:flex;align-items:center;gap:3px}
+.results-table{width:100%;border-collapse:collapse;margin-top:8px}
+.results-table th,.results-table td{
+  padding:7px 4px;border-bottom:1px solid var(--card-border);
+  font-size:clamp(10px,2.3vw,13px);text-align:center;
+}
+.results-table th{color:var(--accent);font-weight:700}
+.back-arrow{
+  position:fixed;top:12px;left:12px;font-size:24px;cursor:pointer;z-index:30;
+  color:var(--text);background:var(--card);width:38px;height:38px;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  border:1px solid var(--card-border);
+}
+.back-arrow:hover{background:var(--accent);color:#fff}
+.controls-mobile{
+  position:absolute;bottom:18px;left:0;width:100%;
+  display:none;justify-content:space-between;padding:0 25px;z-index:5;
+}
+.ctrl-btn{
+  width:68px;height:68px;border-radius:50%;
+  background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.25);
+  color:#fff;font-size:26px;display:flex;align-items:center;
+  justify-content:center;cursor:pointer;
+}
+.ctrl-btn:active{background:rgba(255,255,255,.32)}
+.countdown-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.7);display:none;align-items:center;
+  justify-content:center;z-index:25;font-size:90px;font-weight:900;color:var(--accent);
+}
+.countdown-overlay.active{display:flex}
+.flash-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  z-index:15;pointer-events:none;display:none;
+}
+.flash-overlay.active{display:block;animation:flash .3s}
+@keyframes flash{0%{background:rgba(255,0,0,.35)}100%{background:transparent}}
+.footer-info{margin-top:18px;font-size:11px;color:var(--text2);text-align:center}
+.stat-value{font-size:26px;font-weight:800;color:var(--accent)}
+.stat-label{font-size:11px;color:var(--text2)}
+.stat-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  text-align:center;padding:8px 0;
+}
+.loader{
+  border:3px solid var(--card-border);border-top:3px solid var(--accent);
+  border-radius:50%;width:28px;height:28px;animation:spin .8s linear infinite;
+  margin:10px auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.status-msg{font-size:12px;color:var(--text2);text-align:center;margin:5px 0}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:8px;font-size:11px;
+  font-weight:600;margin-left:4px;
+}
+.badge-gold{background:#ffd700;color:#333}
+.badge-silver{background:#c0c0c0;color:#333}
+.badge-bronze{background:#cd7f32;color:#fff}
+</style>
+</head>
+<body>
+
+<!-- ============ MAIN MENU ============ -->
+<div class="screen active center-content" id="menuScreen">
+  <div style="font-size:55px;margin-bottom:5px">🏎️</div>
+  <div class="menu-title">ROAD RACER</div>
+  <div class="menu-subtitle">Безопасность жизнедеятельности</div>
+  <button class="btn" onclick="showScreen('loginScreen')">🏁 Начать заезд</button>
+  <button class="btn btn-secondary" onclick="showScreen('leaderboardScreen');loadLeaderboard()">🏆 Результаты</button>
+  <button class="btn btn-secondary" onclick="showScreen('settingsScreen')">⚙️ Настройки</button>
+  <button class="btn btn-secondary" onclick="showScreen('howtoScreen')">📖 Как играть</button>
+  <button class="btn btn-secondary" onclick="showScreen('aboutScreen')">ℹ️ О проекте</button>
+  <div class="footer-info">poly.corp © 2026 | v2.0</div>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div class="screen center-content" id="loginScreen">
+  <div class="back-arrow" onclick="showScreen('menuScreen')">←</div>
+  <div style="font-size:38px">🏎️</div>
+  <h2 style="margin:12px 0 4px">Регистрация заезда</h2>
+  <p style="color:var(--text2);font-size:12px;margin-bottom:18px">Введите данные для сохранения результатов</p>
+  <div class="input-group">
+    <label>Группа</label>
+    <input type="text" id="groupInput" placeholder="Например: ИБ-21" maxlength="20">
+  </div>
+  <div class="input-group">
+    <label>Фамилия Имя</label>
+    <input type="text" id="nameInput" placeholder="Например: Иванов Иван" maxlength="40">
+  </div>
+  <button class="btn" onclick="startRace()" style="margin-top:18px">🚀 Поехали!</button>
+  <div id="loginStatus" class="status-msg"></div>
+</div>
+
+<!-- ============ HOW TO PLAY ============ -->
+<div class="screen" id="howtoScreen">
+  <div class="back-arrow" onclick="showScreen('menuScreen')">←</div>
+  <h2 style="margin:50px 0 15px">📖 Как играть</h2>
+  <div class="card">
+    <p style="font-size:14px;line-height:1.7">
+      🏎️ <b>Цель:</b> Проехать трассу, отвечая на 20 вопросов по БЖД и избегая столкновений.<br><br>
+      ✅ <b>Правильный ответ:</b> +1 балл<br>
+      💥 <b>Каждое ДТП:</b> −1 балл<br>
+      🔒 <b>Результаты скрыты</b> до конца заезда!<br><br>
+      💻 <b>На компьютере:</b> стрелки ← → или клавиши A / D<br>
+      📱 <b>На телефоне:</b> кнопки ◀ ▶, свайпы или наклон устройства<br><br>
+      ⏱️ Вопросы появляются каждые 8 секунд — старайтесь отвечать быстро и правильно!
+    </p>
+  </div>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<div class="screen" id="settingsScreen">
+  <div class="back-arrow" onclick="showScreen('menuScreen')">←</div>
+  <h2 style="margin:50px 0 15px">⚙️ Настройки</h2>
+  <div class="card">
+    <div class="settings-row">
+      <span>🌙 Тёмная тема</span>
+      <div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div>
+    </div>
+    <div class="settings-row">
+      <span>🔊 Звуковые эффекты</span>
+      <div class="toggle on" id="soundToggle" onclick="toggleSound()"></div>
+    </div>
+    <div class="settings-row">
+      <span>📳 Вибрация</span>
+      <div class="toggle on" id="vibroToggle" onclick="toggleVibro()"></div>
+    </div>
+  </div>
+  <div class="card" style="text-align:center">
+    <p style="font-size:12px;color:var(--text2)">
+      💻 ← → или A/D &nbsp;|&nbsp; 📱 Кнопки / Свайп / Наклон
+    </p>
+  </div>
+</div>
+
+<!-- ============ ABOUT ============ -->
+<div class="screen" id="aboutScreen">
+  <div class="back-arrow" onclick="showScreen('menuScreen')">←</div>
+  <div style="font-size:45px;margin-top:50px">🏢</div>
+  <h2 style="margin:12px 0">О проекте</h2>
+  <div class="card" style="text-align:center">
+    <h3 style="color:var(--accent);margin-bottom:8px">poly.corp</h3>
+    <p style="font-size:13px;line-height:1.6">
+      Образовательная гоночная игра для<br>изучения основ безопасности жизнедеятельности
+    </p>
+    <hr style="border-color:var(--card-border);margin:14px 0">
+    <p style="font-size:12px;color:var(--text2)">Создатели:</p>
+    <p style="font-size:15px;font-weight:700;margin:4px 0">Грицак Максим</p>
+    <p style="font-size:15px;font-weight:700;margin:4px 0">Чарыков Александр</p>
+    <hr style="border-color:var(--card-border);margin:14px 0">
+    <p style="font-size:11px;color:var(--text2)">
+      Сочетание геймплея с проверкой знаний по БЖД.<br>
+      Данные хранятся на сервере JSONBin.io
+    </p>
+  </div>
+</div>
+
+<!-- ============ LEADERBOARD ============ -->
+<div class="screen" id="leaderboardScreen">
+  <div class="back-arrow" onclick="showScreen('menuScreen')">←</div>
+  <h2 style="margin:50px 0 10px">🏆 Результаты</h2>
+  <div class="input-group" style="margin-bottom:4px">
+    <input type="text" id="searchInput" placeholder="🔍 Поиск по имени или группе..." oninput="filterLeaderboard()">
+  </div>
+  <div id="lbLoading" class="status-msg"><div class="loader"></div>Загрузка...</div>
+  <div class="card" style="max-height:52vh;overflow-y:auto" id="leaderboardCard">
+    <table class="results-table">
+      <thead>
+        <tr>
+          <th>#</th><th>Имя</th><th>Группа</th><th>Баллы</th><th>Время</th><th>Ср.реакц.</th><th>Дата</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboardBody"></tbody>
+    </table>
+  </div>
+  <button class="btn btn-small btn-secondary" onclick="loadLeaderboard()" style="margin-top:8px">🔄 Обновить</button>
+</div>
+
+<!-- ============ RESULTS ============ -->
+<div class="screen center-content" id="resultsScreen">
+  <div style="font-size:45px">🏁</div>
+  <h2 style="margin:8px 0">Заезд завершён!</h2>
+  <div class="card">
+    <div class="stat-grid">
+      <div><div class="stat-value" id="rCorrect">0</div><div class="stat-label">Правильных ответов</div></div>
+      <div><div class="stat-value" id="rCrash">0</div><div class="stat-label">ДТП (штраф)</div></div>
+      <div><div class="stat-value" id="rTotal">0</div><div class="stat-label">Итого баллов</div></div>
+      <div><div class="stat-value" id="rTime">0s</div><div class="stat-label">Общее время</div></div>
+      <div><div class="stat-value" id="rFast">0s</div><div class="stat-label">Быстрый ответ</div></div>
+      <div><div class="stat-value" id="rSlow">0s</div><div class="stat-label">Медленный ответ</div></div>
+    </div>
+    <div style="text-align:center;margin-top:8px">
+      <div class="stat-label">Среднее время реакции</div>
+      <div class="stat-value" id="rAvg">0s</div>
+    </div>
+  </div>
+  <div id="saveStatus" class="status-msg"></div>
+  <button class="btn" onclick="showScreen('menuScreen')">🏠 В меню</button>
+  <button class="btn btn-secondary" onclick="showScreen('leaderboardScreen');loadLeaderboard()">🏆 Все результаты</button>
+</div>
+
+<!-- ============ GAME CANVAS ============ -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div class="hud" id="hud">
+  <span>⏱️ <b id="hudTime">0:00</b></span>
+  <span>❓ <b id="hudQ">0/20</b></span>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div class="controls-mobile" id="mobileControls">
+  <div class="ctrl-btn" id="btnLeft">◀</div>
+  <div class="ctrl-btn" id="btnRight">▶</div>
+</div>
+
+<!-- QUESTION OVERLAY -->
+<div class="question-overlay" id="questionOverlay">
+  <div class="question-box">
+    <div class="q-counter" id="qCounter">Вопрос 1 из 20</div>
+    <div class="question-text" id="qText"></div>
+    <div id="answersContainer"></div>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="countdown-overlay" id="countdownOverlay"></div>
+
+<!-- FLASH -->
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<script>
+// ===================== JSONBIN CONFIG =====================
+const JSONBIN_BIN_ID = '699cac95ae596e708f43237c';
+const JSONBIN_API_KEY = '$2a$10$5xWK1RmPL.f89lvq.ECQmO5Yquo.2H8ecTSc7awPAcCtlXpP2ll6i';
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/699cac95ae596e708f43237c`;
+
+// ===================== QUESTION INTERVAL (8 seconds) =====================
+const QUESTION_INTERVAL_MS = 8000;
+
+// ===================== ONLINE STORAGE =====================
+class OnlineStorage {
+  constructor() { this.cache = null; }
+
+  async getAll() {
+    try {
+      const res = await fetch(JSONBIN_URL + '/latest', {
+        headers: { 'X-Master-Key': JSONBIN_API_KEY }
+      });
+      if (!res.ok) throw new Error('Fetch failed');
+      const data = await res.json();
+      this.cache = Array.isArray(data.record) ? data.record : [];
+      return this.cache;
+    } catch (e) {
+      console.error('JSONBin GET error:', e);
+      try { this.cache = JSON.parse(localStorage.getItem('grr_results') || '[]'); }
+      catch(e2) { this.cache = []; }
+      return this.cache;
+    }
+  }
+
+  async save(entry) {
+    try {
+      let all = await this.getAll();
+      entry.id = Date.now();
+      entry.date = new Date().toLocaleDateString('ru-RU');
+      all.push(entry);
+      all.sort((a, b) => b.totalScore - a.totalScore || parseFloat(a.totalTime) - parseFloat(b.totalTime));
+      const res = await fetch(JSONBIN_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_API_KEY },
+        body: JSON.stringify(all)
+      });
+      if (!res.ok) throw new Error('PUT failed');
+      localStorage.setItem('grr_results', JSON.stringify(all));
+      this.cache = all;
+      return { success: true };
+    } catch (e) {
+      console.error('JSONBin SAVE error:', e);
+      try {
+        let local = JSON.parse(localStorage.getItem('grr_results') || '[]');
+        entry.id = Date.now();
+        entry.date = new Date().toLocaleDateString('ru-RU');
+        local.push(entry);
+        local.sort((a, b) => b.totalScore - a.totalScore);
+        localStorage.setItem('grr_results', JSON.stringify(local));
+        this.cache = local;
+      } catch(e2) {}
+      return { success: false, error: e.message };
+    }
+  }
+}
+
+const storage = new OnlineStorage();
+
+// ===================== 60 QUESTIONS =====================
+const ALL_QUESTIONS = [
+  {q:"Что необходимо сделать в первую очередь при обнаружении пожара?",
+   a:["Позвонить 112 или 101","Открыть окна","Собрать ценные вещи","Спрятаться в ванной"],c:0},
+  {q:"Какой огнетушитель нельзя использовать для тушения электроустановок под напряжением?",
+   a:["Водный","Углекислотный","Порошковый","Хладоновый"],c:0},
+  {q:"Какова минимальная ширина эвакуационного выхода?",
+   a:["0.8 метра","0.5 метра","1.5 метра","2 метра"],c:0},
+  {q:"Что означает белый крест на зелёном фоне?",
+   a:["Аптечка первой помощи","Пункт питания","Выход","Опасная зона"],c:0},
+  {q:"Что нужно делать при землетрясении в здании?",
+   a:["Встать в дверной проём или под прочный стол","Бежать к лифту","Выпрыгнуть из окна","Подняться на крышу"],c:0},
+  {q:"Какой сигнал ГО означает завывание сирены?",
+   a:["Внимание всем!","Отбой тревоги","Химическая атака","Радиационная опасность"],c:0},
+  {q:"При какой концентрации кислорода возникает опасность для жизни?",
+   a:["Менее 16%","Менее 25%","Менее 30%","Менее 50%"],c:0},
+  {q:"Нормальная частота пульса взрослого в покое?",
+   a:["60-80 уд/мин","40-50 уд/мин","100-120 уд/мин","120-140 уд/мин"],c:0},
+  {q:"Что делать при химическом ожоге кислотой?",
+   a:["Промыть водой 15-20 минут","Смазать маслом","Наложить сухую повязку","Обработать спиртом"],c:0},
+  {q:"Как переносить пострадавшего с подозрением на перелом позвоночника?",
+   a:["На жёстких носилках, не меняя положения","На руках","На мягких носилках","Волоком за ноги"],c:0},
+  {q:"Класс пожара 'А' — это горение…?",
+   a:["Твёрдых веществ","Жидкостей","Газов","Металлов"],c:0},
+  {q:"Максимальное время наложения жгута летом?",
+   a:["60 минут","30 минут","120 минут","Без ограничений"],c:0},
+  {q:"Что такое ПДК?",
+   a:["Предельно допустимая концентрация","Правила дорожного контроля","Показатель дыхательной кинетики","Параметр допустимого качества"],c:0},
+  {q:"При каком напряжении ток смертельно опасен?",
+   a:["Выше 36 В","Выше 220 В","Выше 1000 В","Выше 12 В"],c:0},
+  {q:"Что делать при утечке бытового газа?",
+   a:["Перекрыть газ, открыть окна, не включать электричество","Зажечь спичку для проверки","Включить вентилятор","Позвонить с мобильного в квартире"],c:0},
+  {q:"Цвет запрещающего знака безопасности?",
+   a:["Красный","Зелёный","Жёлтый","Синий"],c:0},
+  {q:"Что такое СИЗ?",
+   a:["Средства индивидуальной защиты","Система информационной защиты","Сигнализация инженерных зданий","Состав искусственного заземления"],c:0},
+  {q:"Периодичность повторного инструктажа по охране труда?",
+   a:["Не реже 1 раза в 6 месяцев","1 раз в год","1 раз в месяц","Только при приёме"],c:0},
+  {q:"Что делать при инородном теле в дыхательных путях?",
+   a:["Приём Геймлиха","Похлопать по спине лёжа","Дать выпить воды","Уложить на спину"],c:0},
+  {q:"Огнетушитель ОУ — это…?",
+   a:["Углекислотный","Универсальный","Ультразвуковой","Углеводородный"],c:0},
+  {q:"Температура тела при тепловом ударе?",
+   a:["Выше 40°C","Выше 37°C","Выше 38°C","Выше 42°C"],c:0},
+  {q:"Жёлтый треугольный знак безопасности означает?",
+   a:["Предупреждение об опасности","Запрещение","Указание","Предписание"],c:0},
+  {q:"Безопасное расстояние от оборванного провода ЛЭП?",
+   a:["Не менее 8 метров","Не менее 2 метров","Не менее 15 метров","Не менее 1 метра"],c:0},
+  {q:"Длительность клинической смерти в обычных условиях?",
+   a:["4-6 минут","1-2 минуты","10-15 минут","30 секунд"],c:0},
+  {q:"Как тушить горящее масло на сковороде?",
+   a:["Накрыть крышкой или мокрой тканью","Залить водой","Засыпать мукой","Сдуть огонь"],c:0},
+  {q:"Что делать при укусе клеща?",
+   a:["Извлечь, обработать, обратиться к врачу","Раздавить на коже","Смазать маслом и ждать","Прижечь спичкой"],c:0},
+  {q:"Допустимая норма шума на рабочем месте?",
+   a:["80 дБ","120 дБ","50 дБ","100 дБ"],c:0},
+  {q:"Что делать при переохлаждении?",
+   a:["Постепенно согревать, дать тёплое питьё","Растереть снегом","Погрузить в горячую воду","Дать алкоголь"],c:0},
+  {q:"Соотношение компрессий и вдохов при СЛР одним спасателем?",
+   a:["30:2","15:1","5:1","10:2"],c:0},
+  {q:"ЧС природного характера — это…?",
+   a:["Землетрясения, наводнения, ураганы","Аварии на производстве","Террористические акты","Эпидемии заболеваний"],c:0},
+  {q:"Самый распространённый отравляющий газ при пожаре?",
+   a:["Угарный газ (CO)","Углекислый газ (CO₂)","Хлор","Аммиак"],c:0},
+  {q:"Какой защитный комплект при радиационной угрозе?",
+   a:["ОЗК и противогаз","Каска и перчатки","Респиратор","Защитные очки"],c:0},
+  {q:"Глубина компрессий грудной клетки при СЛР у взрослого?",
+   a:["5-6 см","2-3 см","8-10 см","1-2 см"],c:0},
+  {q:"Первая помощь при ожоге кипятком?",
+   a:["Охладить водой 15-20 минут","Смазать маслом","Проколоть пузыри","Обработать йодом"],c:0},
+  {q:"Что такое дефибрилляция?",
+   a:["Электроразряд для восстановления ритма сердца","Введение лекарства","Искусственное дыхание","Массаж грудной клетки"],c:0},
+  {q:"Безопасный уровень радиации для человека в год?",
+   a:["1 мЗв","10 мЗв","100 мЗв","0.1 мЗв"],c:0},
+  {q:"Где должен быть огнетушитель в помещении?",
+   a:["На видном месте у выхода","В шкафу под замком","На чердаке","В подвале"],c:0},
+  {q:"Одежда загорелась на человеке — что делать?",
+   a:["Повалить, накрыть тканью, катать","Бежать","Залить водой из ведра","Снять всю одежду"],c:0},
+  {q:"Какой инструктаж проводится при приёме на работу?",
+   a:["Вводный","Первичный","Повторный","Целевой"],c:0},
+  {q:"Скорость верхового лесного пожара?",
+   a:["До 100 м/мин","До 5 м/мин","До 500 м/мин","До 10 м/мин"],c:0},
+  {q:"Как обозначается эвакуационный выход?",
+   a:["Белый человек на зелёном фоне","Красный крест","Жёлтый треугольник","Синий квадрат"],c:0},
+  {q:"Что запрещено при грозе?",
+   a:["Стоять под одиноким деревом","Лечь на землю","Присесть на корточки","Зайти в автомобиль"],c:0},
+  {q:"Орган контроля охраны труда в организации?",
+   a:["Государственная инспекция труда","Полиция","МЧС","Прокуратура"],c:0},
+  {q:"Что такое эвакуация?",
+   a:["Организованный вывод людей из опасной зоны","Тушение пожара","Оказание первой помощи","Разведка обстановки"],c:0},
+  {q:"Безопасная температура горячей воды в водоснабжении?",
+   a:["Не выше 75°C","Не выше 50°C","Не выше 100°C","Не выше 90°C"],c:0},
+  {q:"Что нельзя делать при обморожении?",
+   a:["Растирать снегом","Наложить теплоизолирующую повязку","Дать горячий чай","Отвести в тёплое помещение"],c:0},
+  {q:"Противогаз ГП-7 предназначен для…?",
+   a:["Защиты органов дыхания от вредных веществ","Защиты от радиации","Защиты глаз","Защиты от шума"],c:0},
+  {q:"Сигнал оповещения о химическом заражении?",
+   a:["Внимание всем + речевая информация","Три коротких звонка","Непрерывный гудок","Два длинных сигнала"],c:0},
+  {q:"Частота компрессий при СЛР?",
+   a:["100-120 в минуту","60-80 в минуту","140-160 в минуту","40-60 в минуту"],c:0},
+  {q:"Что такое АХОВ?",
+   a:["Аварийно химически опасные вещества","Автоматическая хим. очистка воды","Аварийная характеристика опасных выбросов","Анализ хим. отравления"],c:0},
+  {q:"Единый номер экстренных служб с мобильного?",
+   a:["112","911","100","333"],c:0},
+  {q:"Смертельно опасная кровопотеря у взрослого?",
+   a:["Более 2 литров","Более 500 мл","Более 5 литров","Более 100 мл"],c:0},
+  {q:"Что делать при наводнении?",
+   a:["Подняться на верхние этажи или возвышенность","Спуститься в подвал","Выйти к реке","Остаться на первом этаже"],c:0},
+  {q:"Лучший материал для защиты от радиации?",
+   a:["Свинец","Дерево","Стекло","Пластик"],c:0},
+  {q:"Признаки венозного кровотечения?",
+   a:["Тёмная кровь, вытекает равномерно","Алая кровь, бьёт фонтаном","Кровь каплями","Кровь не видна"],c:0},
+  {q:"Аббревиатура РСЧС означает?",
+   a:["Единая гос. система предупреждения и ликвидации ЧС","Районная служба ЧС","Региональная система частных служб","Ремонтная система частотных сигналов"],c:0},
+  {q:"Транспортировка при ранении в живот?",
+   a:["Лёжа на спине с согнутыми ногами","Сидя","Стоя","Лёжа на животе"],c:0},
+  {q:"Максимальное время жгута зимой?",
+   a:["30 минут","60 минут","90 минут","10 минут"],c:0},
+  {q:"Основной поражающий фактор ядерного взрыва?",
+   a:["Ударная волна","Световое излучение","Радиоактивное заражение","Электромагнитный импульс"],c:0},
+  {q:"Минимальная освещённость офисного рабочего места?",
+   a:["300 лк","50 лк","100 лк","500 лк"],c:0}
+];
+
+// ===================== GAME STATE =====================
+let settings = { darkTheme:true, sound:true, vibro:true };
+
+let GS = {
+  running:false, playerName:'', playerGroup:'',
+  playerX:0, targetLane:1, speed:4,
+  roadOffset:0, enemies:[], questions:[],
+  currentQ:0, showingQ:false,
+  lastQuestionTime:0,
+  correct:0, crashes:0, startTime:0,
+  answerTimes:[], qStartTime:0,
+  crashCD:0, particles:[]
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, animFrame;
+const isMobile = /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent);
+
+// ===================== AUDIO =====================
+let audioCtx;
+function beep(f,d,v=.12){
+  if(!settings.sound)return;
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.connect(g);g.connect(audioCtx.destination);
+    o.frequency.value=f;g.gain.value=v;o.start();o.stop(audioCtx.currentTime+d);
+  }catch(e){}
+}
+function sndCorrect(){beep(880,.1);setTimeout(()=>beep(1100,.12),100)}
+function sndWrong(){beep(200,.3)}
+function sndCrash(){beep(100,.2,.25)}
+
+// ===================== SCREENS =====================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('hud').classList.remove('active');
+  document.getElementById('mobileControls').style.display='none';
+  document.getElementById('questionOverlay').classList.remove('active');
+  if(animFrame)cancelAnimationFrame(animFrame);
+  GS.running=false;
+}
+
+// ===================== SETTINGS =====================
+function loadSettings(){
+  try{const s=JSON.parse(localStorage.getItem('grr_settings'));if(s)settings={...settings,...s}}catch(e){}
+  applySettings();
+}
+function saveSettings(){localStorage.setItem('grr_settings',JSON.stringify(settings))}
+function applySettings(){
+  document.documentElement.setAttribute('data-theme',settings.darkTheme?'dark':'light');
+  document.getElementById('themeToggle').className='toggle'+(settings.darkTheme?' on':'');
+  document.getElementById('soundToggle').className='toggle'+(settings.sound?' on':'');
+  document.getElementById('vibroToggle').className='toggle'+(settings.vibro?' on':'');
+}
+function toggleTheme(){settings.darkTheme=!settings.darkTheme;saveSettings();applySettings()}
+function toggleSound(){settings.sound=!settings.sound;saveSettings();applySettings()}
+function toggleVibro(){settings.vibro=!settings.vibro;saveSettings();applySettings()}
+
+// ===================== LEADERBOARD =====================
+let allResults = [];
+
+async function loadLeaderboard(){
+  document.getElementById('lbLoading').style.display='block';
+  document.getElementById('leaderboardCard').style.display='none';
+  try { allResults = await storage.getAll(); } catch(e) { allResults = []; }
+  document.getElementById('lbLoading').style.display='none';
+  document.getElementById('leaderboardCard').style.display='block';
+  renderLB(allResults);
+}
+
+function renderLB(data){
+  const body = document.getElementById('leaderboardBody');
+  if(!data.length){
+    body.innerHTML='<tr><td colspan="7" style="color:var(--text2);padding:25px">Пока нет результатов</td></tr>';
+    return;
+  }
+  body.innerHTML = data.map((r,i)=>{
+    let badge='';
+    if(i===0)badge='<span class="badge badge-gold">🥇</span>';
+    else if(i===1)badge='<span class="badge badge-silver">🥈</span>';
+    else if(i===2)badge='<span class="badge badge-bronze">🥉</span>';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${r.name}${badge}</td>
+      <td>${r.group}</td>
+      <td><b>${r.totalScore}</b></td>
+      <td>${r.totalTime}s</td>
+      <td>${r.avgReaction}s</td>
+      <td>${r.date||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterLeaderboard(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  renderLB(allResults.filter(r=>r.name.toLowerCase().includes(q)||r.group.toLowerCase().includes(q)));
+}
+
+// ===================== CANVAS =====================
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+
+function getRoad(){
+  const rw=Math.min(W*.58,340),rl=(W-rw)/2,rr=rl+rw,lw=rw/3;
+  return{rw,rl,rr,lw};
+}
+function laneX(lane){const{rl,lw}=getRoad();return rl+lw*lane+lw/2}
+
+// ===================== START RACE =====================
+function startRace(){
+  const name=document.getElementById('nameInput').value.trim();
+  const group=document.getElementById('groupInput').value.trim();
+  if(!name||!group){
+    document.getElementById('loginStatus').textContent='⚠️ Заполните все поля!';
+    document.getElementById('loginStatus').style.color='var(--danger)';
+    return;
+  }
+  document.getElementById('loginStatus').textContent='';
+
+  GS={
+    running:true, playerName:name, playerGroup:group,
+    playerX:laneX(1), targetLane:1, speed:4,
+    roadOffset:0, enemies:[], questions:shuffle(ALL_QUESTIONS).slice(0,20),
+    currentQ:0, showingQ:false,
+    lastQuestionTime:0,
+    correct:0, crashes:0, startTime:0,
+    answerTimes:[], qStartTime:0,
+    crashCD:0, particles:[]
+  };
+
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('hud').classList.add('active');
+  if(isMobile)document.getElementById('mobileControls').style.display='flex';
+  resize();
+  countdown();
+}
+
+function countdown(){
+  const ov=document.getElementById('countdownOverlay');
+  ov.classList.add('active');ov.style.color='';
+  let c=3;ov.textContent=c;beep(440,.18);
+  const iv=setInterval(()=>{
+    c--;
+    if(c>0){ov.textContent=c;beep(440,.18)}
+    else if(c===0){ov.textContent='GO!';ov.style.color='#00c853';beep(880,.25)}
+    else{
+      ov.classList.remove('active');clearInterval(iv);
+      GS.startTime=Date.now();
+      GS.lastQuestionTime=Date.now();
+      gameLoop();
+    }
+  },750);
+}
+
+// ===================== ENEMIES =====================
+function spawnEnemy(){
+  const lane=Math.floor(Math.random()*3);
+  const colors=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#fd79a8'];
+  GS.enemies.push({
+    lane, x:laneX(lane), y:-90,
+    color:colors[Math.floor(Math.random()*colors.length)],
+    spd:1.5+Math.random()*2.2, w:30, h:55
+  });
+}
+
+// ===================== PARTICLES =====================
+function addParts(x,y,col,n){
+  for(let i=0;i<n;i++)
+    GS.particles.push({x,y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,
+      life:25+Math.random()*20,color:col,sz:2+Math.random()*4});
+}
+
+// ===================== QUESTIONS =====================
+function showQuestion(){
+  if(GS.currentQ>=20)return;
+  GS.showingQ=true;
+  GS.qStartTime=Date.now();
+  const q=GS.questions[GS.currentQ];
+  document.getElementById('qCounter').textContent=`Вопрос ${GS.currentQ+1} из 20`;
+  document.getElementById('qText').textContent=q.q;
+  const idx=shuffle([0,1,2,3]);
+  document.getElementById('answersContainer').innerHTML=idx.map(i=>
+    `<button class="answer-btn" onclick="answer(${i})">${q.a[i]}</button>`
+  ).join('');
+  document.getElementById('questionOverlay').classList.add('active');
+}
+
+function answer(idx){
+  const q=GS.questions[GS.currentQ];
+  const elapsed=+((Date.now()-GS.qStartTime)/1000).toFixed(2);
+  GS.answerTimes.push(elapsed);
+  const btns=document.querySelectorAll('.answer-btn');
+  btns.forEach(b=>b.disabled=true);
+  if(idx===q.c){
+    GS.correct++;
+    btns.forEach(b=>{if(b.textContent===q.a[idx])b.classList.add('correct')});
+    sndCorrect();
+  } else {
+    btns.forEach(b=>{
+      if(b.textContent===q.a[idx])b.classList.add('wrong');
+      if(b.textContent===q.a[q.c])b.classList.add('correct');
+    });
+    sndWrong();
+    if(settings.vibro&&navigator.vibrate)navigator.vibrate(200);
+  }
+  GS.currentQ++;
+  setTimeout(()=>{
+    document.getElementById('questionOverlay').classList.remove('active');
+    GS.showingQ=false;
+    GS.lastQuestionTime=Date.now();
+    if(GS.currentQ>=20)setTimeout(endRace,800);
+  },1100);
+}
+
+// ===================== END RACE =====================
+async function endRace(){
+  GS.running=false;
+  if(animFrame)cancelAnimationFrame(animFrame);
+  document.getElementById('hud').classList.remove('active');
+  document.getElementById('mobileControls').style.display='none';
+
+  const tt=+((Date.now()-GS.startTime)/1000).toFixed(1);
+  const t=GS.answerTimes;
+  const fast=t.length?Math.min(...t).toFixed(2):'0';
+  const slow=t.length?Math.max(...t).toFixed(2):'0';
+  const avg=t.length?(t.reduce((a,b)=>a+b,0)/t.length).toFixed(2):'0';
+  const total=GS.correct-GS.crashes;
+
+  document.getElementById('rCorrect').textContent=GS.correct;
+  document.getElementById('rCrash').textContent=GS.crashes;
+  document.getElementById('rTotal').textContent=total;
+  document.getElementById('rTime').textContent=tt+'s';
+  document.getElementById('rFast').textContent=fast+'s';
+  document.getElementById('rSlow').textContent=slow+'s';
+  document.getElementById('rAvg').textContent=avg+'s';
+
+  showScreen('resultsScreen');
+
+  document.getElementById('saveStatus').innerHTML='<div class="loader"></div>Сохранение на сервер...';
+  const res = await storage.save({
+    name:GS.playerName, group:GS.playerGroup,
+    correctAnswers:GS.correct, crashes:GS.crashes,
+    totalScore:total, totalTime:tt,
+    fastestAnswer:fast, slowestAnswer:slow, avgReaction:avg
+  });
+  if(res.success){
+    document.getElementById('saveStatus').innerHTML='<span style="color:var(--success)">✅ Результат сохранён на сервер!</span>';
+  } else {
+    document.getElementById('saveStatus').innerHTML='<span style="color:var(--danger)">⚠️ Сохранено локально (сервер недоступен)</span>';
+  }
+}
+
+// ===================== DRAW =====================
+function drawRoad(){
+  const{rw,rl,rr,lw}=getRoad();
+  const dk=settings.darkTheme;
+  ctx.fillStyle=dk?'#0a3a0a':'#4a8a4a';
+  ctx.fillRect(0,0,W,H);
+  const gc=dk?'#0d4d0d':'#5a9a5a';
+  for(let i=0;i<22;i++){
+    const gy=((i*47+GS.roadOffset*2.5)%(H+50))-25;
+    ctx.fillStyle=gc;
+    ctx.beginPath();ctx.arc(rl-28-(i%3)*14,gy,7,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(rr+28+(i%3)*14,gy,7,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle=dk?'#444':'#888';
+  ctx.fillRect(rl-7,0,rw+14,H);
+  ctx.fillStyle=dk?'#2a2a2a':'#555';
+  ctx.fillRect(rl,0,rw,H);
+  GS.roadOffset=(GS.roadOffset+GS.speed*2)%60;
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;
+  ctx.setLineDash([28,28]);ctx.lineDashOffset=-GS.roadOffset;
+  for(let i=1;i<3;i++){ctx.beginPath();ctx.moveTo(rl+lw*i,0);ctx.lineTo(rl+lw*i,H);ctx.stroke()}
+  ctx.setLineDash([]);
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(rl,0);ctx.lineTo(rl,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(rr,0);ctx.lineTo(rr,H);ctx.stroke();
+}
+
+function drawCar(x,y,w,h,col,isP){
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  ctx.beginPath();ctx.ellipse(0,h/2+3,w/2+2,5,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=col;
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(-w/2,-h/2,w,h,5);
+  else ctx.rect(-w/2,-h/2,w,h);
+  ctx.fill();
+  ctx.fillStyle=isP?'rgba(100,200,255,.45)':'rgba(200,200,255,.35)';
+  if(isP)ctx.fillRect(-w/2+4,-h/2+7,w-8,h*.24);
+  else ctx.fillRect(-w/2+4,h/2-h*.34,w-8,h*.24);
+  if(isP){
+    ctx.fillStyle='#ffeb3b';
+    ctx.beginPath();ctx.arc(-w/2+5,-h/2+2,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(w/2-5,-h/2+2,3,0,Math.PI*2);ctx.fill();
+  } else {
+    ctx.fillStyle='#ff4444';
+    ctx.beginPath();ctx.arc(-w/2+5,h/2-2,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(w/2-5,h/2-2,3,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawParticles(){
+  GS.particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.life--;p.vx*=.94;p.vy*=.94;
+    ctx.globalAlpha=p.life/45;ctx.fillStyle=p.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  GS.particles=GS.particles.filter(p=>p.life>0);
+}
+
+function updateHUD(){
+  const e=(Date.now()-GS.startTime)/1000;
+  const m=Math.floor(e/60),s=Math.floor(e%60);
+  document.getElementById('hudTime').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  document.getElementById('hudQ').textContent=`${GS.currentQ}/20`;
+}
+
+// ===================== GAME LOOP =====================
+function gameLoop(){
+  if(!GS.running)return;
+  resize();
+  const pY=H-115, pW=30, pH=55;
+  const tx=laneX(GS.targetLane);
+  GS.playerX+=(tx-GS.playerX)*.14;
+
+  if(!GS.showingQ){
+    if(Math.random()<.022)spawnEnemy();
+    GS.enemies.forEach(e=>{e.y+=(GS.speed+e.spd);e.x=laneX(e.lane)});
+    GS.enemies=GS.enemies.filter(e=>e.y<H+100);
+    if(GS.crashCD>0)GS.crashCD--;
+    GS.enemies.forEach(e=>{
+      if(Math.abs(GS.playerX-e.x)<(pW/2+e.w/2)&&Math.abs(pY-e.y)<(pH/2+e.h/2)){
+        if(GS.crashCD<=0){
+          GS.crashes++;GS.crashCD=35;sndCrash();
+          if(settings.vibro&&navigator.vibrate)navigator.vibrate(250);
+          addParts(GS.playerX,pY-pH/2,'#ff6600',12);
+          addParts(GS.playerX,pY-pH/2,'#ffcc00',8);
+          document.getElementById('flashOverlay').classList.add('active');
+          setTimeout(()=>document.getElementById('flashOverlay').classList.remove('active'),300);
+          e.y=pY+120;
+        }
+      }
+    });
+
+    // Check if 8 seconds passed since last question
+    const now = Date.now();
+    if(now - GS.lastQuestionTime >= QUESTION_INTERVAL_MS && GS.currentQ < 20){
+      showQuestion();
+    }
+  }
+
+  drawRoad();
+  GS.enemies.forEach(e=>drawCar(e.x,e.y,e.w,e.h,e.color,false));
+  const pc=GS.crashCD>0&&GS.crashCD%4<2?'#fff':'#e94560';
+  drawCar(GS.playerX,pY,pW,pH,pc,true);
+  drawParticles();
+  updateHUD();
+  animFrame=requestAnimationFrame(gameLoop);
+}
+
+// ===================== CONTROLS =====================
+document.addEventListener('keydown',e=>{
+  if(!GS.running)return;
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')
+    GS.targetLane=Math.max(0,GS.targetLane-1);
+  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')
+    GS.targetLane=Math.min(2,GS.targetLane+1);
+});
+
+['mousedown','touchstart'].forEach(ev=>{
+  document.getElementById('btnLeft').addEventListener(ev,e=>{
+    e.preventDefault();if(GS.running)GS.targetLane=Math.max(0,GS.targetLane-1);
+  },{passive:false});
+  document.getElementById('btnRight').addEventListener(ev,e=>{
+    e.preventDefault();if(GS.running)GS.targetLane=Math.min(2,GS.targetLane+1);
+  },{passive:false});
+});
+
+let touchSX=0;
+canvas.addEventListener('touchstart',e=>{touchSX=e.touches[0].clientX},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchSX;
+  if(Math.abs(dx)>30){
+    if(dx<0)GS.targetLane=Math.max(0,GS.targetLane-1);
+    else GS.targetLane=Math.min(2,GS.targetLane+1);
+  }
+},{passive:true});
+
+window.addEventListener('deviceorientation',e=>{
+  if(!GS.running||GS.showingQ)return;
+  const g=e.gamma||0;
+  if(g<-18)GS.targetLane=0;
+  else if(g>18)GS.targetLane=2;
+  else if(Math.abs(g)<8)GS.targetLane=1;
+},{passive:true});
+
+window.addEventListener('resize',resize);
+
+// ===================== POLYFILL =====================
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=typeof r==='number'?r:4;
+    this.moveTo(x+r,y);this.lineTo(x+w-r,y);
+    this.quadraticCurveTo(x+w,y,x+w,y+r);this.lineTo(x+w,y+h-r);
+    this.quadraticCurveTo(x+w,y+h,x+w-r,y+h);this.lineTo(x+r,y+h);
+    this.quadraticCurveTo(x,y+h,x,y+h-r);this.lineTo(x,y+r);
+    this.quadraticCurveTo(x,y,x+r,y);this.closePath();
+  };
+}
+
+// ===================== INIT =====================
+loadSettings();
+resize();
+
+try{
+  const sn=localStorage.getItem('grr_name');
+  const sg=localStorage.getItem('grr_group');
+  if(sn)document.getElementById('nameInput').value=sn;
+  if(sg)document.getElementById('groupInput').value=sg;
+}catch(e){}
+
+document.getElementById('nameInput').addEventListener('input',e=>{
+  localStorage.setItem('grr_name',e.target.value);
+});
+document.getElementById('groupInput').addEventListener('input',e=>{
+  localStorage.setItem('grr_group',e.target.value);
+});
+</script>
+</body>
+</html>
